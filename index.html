@@ -158,7 +158,7 @@ h2{font-size:19px;margin:22px 0 4px}
     <label class="btn">Import backup<input type="file" id="imp" accept=".json,application/json"></label>
   </div>
   <button class="btn red" id="wipe" style="width:100%">Erase all logged days</button>
-  <p class="mut" style="margin:18px 0">GasBot v1.4</p>
+  <p class="mut" style="margin:18px 0">GasBot v1.5</p>
 </main>
 
 <nav class="tabs"><button class="on" data-v="vPeriod">Pay period</button><a class="ask" id="askTab" href="https://claude.ai/projects" target="_blank" rel="noopener">Ask GasBot</a><button data-v="vSet">Settings</button></nav>
@@ -300,7 +300,7 @@ function dayText(e){
   if(e.type==='WORK'&&!(+e.reg)&&(e.ot||[]).length){const ot=e.ot.reduce((t,o)=>t+(+o.h||0),0);
     return `<span class="chip c-hol">${esc(e.opt&&/pco/i.test(e.opt)?'PCO':'OT only')}</span>${t12(e.ot[0].s)}–${t12(e.ot.at(-1).e)}<small>${r2(ot)} OT${e.meal?' · meal':''}</small>`}
   if(e.type==='WORK'){const ot=(e.ot||[]).reduce((t,o)=>t+(+o.h||0),0);
-    return `<span class="chip c-work">${e.x7?'7th day':'Worked'}</span>${t12(e.s)}–${t12(e.e)}<small>${+e.reg||0} reg${ot?` + ${r2(ot)} OT`:''}${e.meal?' · meal':''}${shiftCls(e.s)!=='day'?' · '+shiftCls(e.s):''}${e.opt?' · '+esc(e.opt):''}</small>`}
+    return `<span class="chip c-work">${e.x7?'7th day':'Worked'}</span>${t12(e.s)}–${t12(e.e)}<small>${ot?`${r2((+e.reg||0)+ot)} hrs: ${+e.reg||0} reg + ${r2(ot)} OT`:`${+e.reg||0} reg`}${e.meal?' · meal':''}${shiftCls(e.s)!=='day'?' · '+shiftCls(e.s):''}${e.opt?' · '+esc(e.opt):''}</small>`}
   if(e.type==='SICK')return `<span class="chip c-sick">Sick</span>${+e.hrs||0} hrs`;
   if(e.type==='VAC')return `<span class="chip c-vac">Vacation</span>${+e.hrs||0} hrs`;
   if(e.type==='HOL')return `<span class="chip c-hol">Holiday</span>${+e.hrs||0} hrs`;
@@ -340,30 +340,35 @@ async function ocr(file){
   return (await worker.recognize(file)).data.text;
 }
 function parseTS(raw){
-  const t=raw.replace(/[|[\](){}]/g,' ');
-  const DT=/(20\d\d)\s*[-–—.]\s*(\d\d)\s*[-–—.]\s*(\d\d)\s+(\d{1,2})\s*[:.;]\s*(\d\d)/g;
-  const sec=(a,b)=>{const i=t.search(a);if(i<0)return null;const r=t.slice(i);const j=b?r.search(b):-1;return j>0?r.slice(0,j):r};
-  const all=[...t.matchAll(DT)].map(m=>({d:`${m[1]}-${m[2]}-${m[3]}`,tm:`${m[4].padStart(2,'0')}:${m[5]}`}));
-  const pick=s=>s==null?null:[...s.matchAll(DT)].map(m=>({d:`${m[1]}-${m[2]}-${m[3]}`,tm:`${m[4].padStart(2,'0')}:${m[5]}`}));
-  let sh=pick(sec(/Shift\s*Worked/i,/Overtime\s*Hours/i)),ot=pick(sec(/Overtime\s*Hours/i,/Short\s*Notice/i)),sn=pick(sec(/Short\s*Notice/i,/Expenses/i));
-  const optM=t.match(/Overtime\s*Options:?[ \t]*([A-Za-z][A-Za-z +&]{2,40})/i);
-  const opt=optM?OTOPT.find(o=>norm(optM[1]).includes(norm(o)))||'':'';
-  if(sh&&sh.length<2&&ot&&ot.length>=2)sh=[];                 // no shift, OT only (e.g. PCO on a day off)
-  else if(!sh||sh.length<2){sh=all.slice(0,2);ot=all.slice(2)}
+  // OCR is imperfect: fix common digit misreads, then read every date-time in order
+  const t=raw.replace(/[|[\](){}]/g,' ').replace(/(?<=\d)[Oo](?=\d)|(?<=\d)[Oo]\b|\b[Oo](?=\d)/g,'0').replace(/(?<=\d)[lI](?=\d)/g,'1');
+  const DT=/(20\d\d)\s*[-–—.~]\s*(\d\d)\s*[-–—.~]\s*(\d\d)[\s,]*(\d{1,2})\s*[:.;,]?\s*(\d\d)(?!\d)/g;
+  const grab=x=>[...x.matchAll(DT)].map(m=>({d:`${m[1]}-${m[2]}-${m[3]}`,tm:`${m[4].padStart(2,'0')}:${m[5]}`})).filter(v=>+v.tm.slice(0,2)<24);
+  const snAt=t.search(/Short\s*Notice|SNCO/i),body=snAt>0?t.slice(0,snAt):t,sn=snAt>0?grab(t.slice(snAt)):[];
+  const all=grab(body);
+  const shStart=body.search(/Shift\s*Worked/i),otStart=body.search(/Overtime\s*(Hours|Options)/i);
+  const shSec=shStart>=0&&otStart>shStart?grab(body.slice(shStart,otStart)):null;
+  let sh,ot;
+  if(shSec&&shSec.length===0&&all.length>=2){sh=[];ot=all}    // no shift, OT only (e.g. PCO on a day off)
+  else{sh=all.slice(0,2);ot=all.slice(2)}                      // first pair = shift, every later pair = OT
   const num=re=>{const m=t.match(re);return m?parseFloat(m[1].replace(',','.')):null};
   const reg=num(/Reg\.?\s*Hrs\.?\s*Total:?\s*(\d{1,2}[.,]\d{1,2})/i);
   const otTot=num(/Overtime\s*Total:?\s*(\d{1,2}[.,]\d{1,2})/i);
   const meal=num(/Meal\s*Allowance\s*(\d{1,2}(?:[.,]\d{1,2})?)(?=\s)/i);
-  const rows=[];for(let i=0;i+1<(ot||[]).length;i+=2){const h=r2(span(ot[i].tm,ot[i+1].tm));if(h>0&&h<24)rows.push({s:ot[i].tm,e:ot[i+1].tm,h,x:1.5})}
+  const optM=t.match(/Overtime\s*Options:?[ \t]*([A-Za-z][A-Za-z +&]{2,40})/i);
+  const opt=optM?OTOPT.find(o=>norm(optM[1]).includes(norm(o)))||'':'';
+  const rows=[];for(let i=0;i+1<ot.length;i+=2){const h=r2(span(ot[i].tm,ot[i+1].tm));if(h>0&&h<24)rows.push({s:ot[i].tm,e:ot[i+1].tm,h,x:1.5})}
+  const warn=[];
+  // fallback: OT times unreadable but the timesheet's Overtime Total is there
+  if(!rows.length&&otTot>0&&sh.length>=2){const st=sh[1].tm,e=mins(st)+Math.round(otTot*60);rows.push({s:st,e:`${String(Math.floor(e/60)%24).padStart(2,'0')}:${String(e%60).padStart(2,'0')}`,h:otTot,x:1.5});warn.push(`OT times were hard to read, so GasBot used the Overtime Total (${otTot} hrs) starting at shift end. Adjust if needed.`)}
   if(sh.length<2&&!rows.length)return null;
   const e=sh.length>=2?{type:'WORK',s:sh[0].tm,e:sh[1].tm,reg:reg??r2(Math.max(0,span(sh[0].tm,sh[1].tm)-.5)),ot:rows,meal:false,opt}
                       :{type:'WORK',s:'',e:'',reg:0,ot:rows,meal:false,opt};
   const otSum=r2(rows.reduce((a,o)=>a+o.h,0));
   e.meal=meal?meal>=14:(e.reg+otSum>=10.5);
-  const warn=[];
-  if(otTot!=null&&Math.abs(otTot-otSum)>.01)warn.push(`Timesheet OT total is ${otTot} but the rows add to ${otSum}. Check the overtime rows.`);
-  if(sn&&sn.length)warn.push('A short-notice call-out is filled in. Add the call-out time as OT (2× if you responded within 45 min).');
-  return {date:(sh[0]||ot[0]).d,e,warn};
+  if(otTot!=null&&Math.abs(otTot-otSum)>.01)warn.push(`Timesheet OT total is ${otTot} but the OT rows add to ${otSum}. Check the overtime rows.`);
+  if(sn.length)warn.push('A short-notice call-out is filled in. Add the call-out time as OT (2× if you responded within 45 min).');
+  return {date:(sh[0]||ot[0]).d,e,warn,raw};
 }
 
 /* ---------- editor ---------- */
@@ -411,7 +416,8 @@ $('scanOne').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';i
   try{const p=parseTS(await ocr(f));
     if(!p){n.className='note warn';n.textContent="Couldn't find the shift times. Enter them by hand.";return}
     ed.date=p.date;ed.e={...p.e};fillEd();
-    n.className=p.warn.length?'note warn':'note';n.textContent=`Read ${md(p.date)}: ${t12(p.e.s)}–${t12(p.e.e)}${p.e.ot.length?`, ${p.e.ot.length} OT row(s)`:''}. Check it, then Save.${p.warn.length?' '+p.warn.join(' '):''}`;
+    const otH=r2(p.e.ot.reduce((a,o)=>a+o.h,0));
+    n.className=p.warn.length?'note warn':'note';n.innerHTML=`Read ${md(p.date)}: ${p.e.s?t12(p.e.s)+'–'+t12(p.e.e)+', ':''}${p.e.reg} reg${otH?` + ${otH} OT`:''}${p.e.opt?' ('+esc(p.e.opt)+')':''}. Check it, then Save.${p.warn.length?' '+esc(p.warn.join(' ')):''}<details style="margin:6px 0 0;padding:0;background:none"><summary style="min-height:32px;font-size:13px">What GasBot read</summary><pre style="white-space:pre-wrap;font-size:12px;margin:0">${esc(p.raw)}</pre></details>`;
   }catch(err){n.className='note warn';n.textContent=err.message||'Reading failed'}finally{ocrProg=null}};
 
 /* ---------- batch scan ---------- */
