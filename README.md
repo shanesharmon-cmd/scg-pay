@@ -1,4 +1,4 @@
-# SCG Pay
+# The Gas Man
 
 A single-file iPhone web app for logging daily SoCalGas timesheets and keeping a running gross-pay total for each biweekly pay period.
 
