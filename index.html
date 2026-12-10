@@ -69,13 +69,14 @@ tr.t td{font-weight:800;border-bottom:0}
 
 /* tabs */
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:5}
-.tabs button{flex:1;max-width:200px;min-height:48px;border:0;border-radius:12px;background:none;font-weight:800;color:var(--mut)}
+.tabs button,.tabs a{flex:1;max-width:200px;display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:48px;border:0;border-radius:12px;background:none;font-weight:800;color:var(--mut)}
 .tabs button.on{background:var(--card);color:var(--blue)}
+.tabs a.ask{background:var(--blue);color:#fff}
 
 /* settings */
 .f{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .f span small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
-input[type=number],input[type=time],input[type=date],input[type=text]{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;font-weight:600}
+input[type=number],input[type=time],input[type=date],input[type=text],input[type=url]{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;font-weight:600}
 input[type=number]{text-align:right}
 h2{font-size:19px;margin:22px 0 4px}
 .tog{display:flex;gap:12px;align-items:center;min-height:46px;font-weight:600}
@@ -147,6 +148,9 @@ h2{font-size:19px;margin:22px 0 4px}
   <div class="f"><span>Federal annual credit<small>Step 3 of W-4 (fitted: 4000)</small></span><input type="number" inputmode="decimal" step="1" data-s="fedCredit"></div>
   <div class="f"><span>CA withholding rate<small>Fitted: 0.1023</small></span><input type="number" inputmode="decimal" step="0.0001" data-s="caSlope"></div>
   <div class="f"><span>CA withholding offset $<small>Fitted: 192.57</small></span><input type="number" inputmode="decimal" step="0.01" data-s="caIcpt"></div>
+  <h2>Ask GasBot</h2>
+  <p class="mut" style="margin:0 0 6px">The Ask button opens your policy and contract Project in Claude. Blank opens your Projects list. For one tap, open the Project at claude.ai in Safari, copy its address, and paste it here.</p>
+  <input type="url" inputmode="url" autocomplete="off" data-s="askUrl" id="askUrl" placeholder="https://claude.ai/project/…">
   <h2>Backup</h2>
   <p class="mut" style="margin:0 0 10px">Deleting the Home Screen app erases its data. Export a backup to Files now and then.</p>
   <div class="acts" style="margin-top:0">
@@ -154,10 +158,10 @@ h2{font-size:19px;margin:22px 0 4px}
     <label class="btn">Import backup<input type="file" id="imp" accept=".json,application/json"></label>
   </div>
   <button class="btn red" id="wipe" style="width:100%">Erase all logged days</button>
-  <p class="mut" style="margin:18px 0">GasBot v1.2</p>
+  <p class="mut" style="margin:18px 0">GasBot v1.3</p>
 </main>
 
-<nav class="tabs"><button class="on" data-v="vPeriod">Pay period</button><button data-v="vSet">Settings</button></nav>
+<nav class="tabs"><button class="on" data-v="vPeriod">Pay period</button><a class="ask" id="askTab" href="https://claude.ai/projects" target="_blank" rel="noopener">Ask GasBot</a><button data-v="vSet">Settings</button></nav>
 
 <div class="veil hide" id="veil">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="edT">
@@ -197,7 +201,7 @@ h2{font-size:19px;margin:22px 0 4px}
 {
 /* ---------- storage ---------- */
 const KEY='scgpay.v1';
-const DEFSET={periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
+const DEFSET={askUrl:'',periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
 let S={days:{},set:{...DEFSET}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.set={...DEFSET,...(j.set||{})}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}};
@@ -416,9 +420,12 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');i
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
   ['vPeriod','vSet'].forEach(v=>$(v).classList.toggle('hide',v!==b.dataset.v));window.scrollTo(0,0);if(b.dataset.v==='vPeriod')render()};
 
+/* ---------- ask link ---------- */
+function setAsk(){const u=String(S.set.askUrl||'').trim();$('askTab').href=/^https:\/\/claude\.ai\//.test(u)?u:'https://claude.ai/projects'}
 /* ---------- settings ---------- */
 document.querySelectorAll('[data-s]').forEach(el=>{const k=el.dataset.s;el.value=S.set[k]??'';
-  el.addEventListener('change',()=>{S.set[k]=el.type==='number'?(el.value===''?'':+el.value):el.value;save();if(k==='periodAnchor')curPS=periodStart(today())})});
+  el.addEventListener('change',()=>{S.set[k]=el.type==='number'?(el.value===''?'':+el.value):el.value;save();if(k==='periodAnchor')curPS=periodStart(today());if(k==='askUrl'){setAsk();if(el.value&&!/^https:\/\/claude\.ai\//.test(el.value.trim()))toast('Paste a claude.ai link')}})});
+setAsk();
 $('exp').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`gasbot-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 $('imp').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(!j.days)throw 0;S.days={...S.days,...j.days};if(j.set)S.set={...S.set,...j.set};save();
