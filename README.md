@@ -1,6 +1,6 @@
-# The Gas Man
+# GasBot
 
-A single-file iPhone web app for logging daily SoCalGas timesheets and keeping a running gross-pay total for each biweekly pay period.
+A single-file iPhone web app for SoCalGas work: log daily timesheets and keep a running gross-pay total for each biweekly pay period. Policy and union-contract Q&A are planned.
 
 - Pay math follows the 2025 SCG–UWUA/ICWUC Agreement (§4.1–4.3, Appendix A Grade 5).
 - Timesheet screenshots are read on the phone with Tesseract.js. Images are never uploaded anywhere.
