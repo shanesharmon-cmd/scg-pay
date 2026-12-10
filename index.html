@@ -158,7 +158,7 @@ h2{font-size:19px;margin:22px 0 4px}
     <label class="btn">Import backup<input type="file" id="imp" accept=".json,application/json"></label>
   </div>
   <button class="btn red" id="wipe" style="width:100%">Erase all logged days</button>
-  <p class="mut" style="margin:18px 0">GasBot v1.5</p>
+  <p class="mut" style="margin:18px 0">GasBot v1.6</p>
 </main>
 
 <nav class="tabs"><button class="on" data-v="vPeriod">Pay period</button><a class="ask" id="askTab" href="https://claude.ai/projects" target="_blank" rel="noopener">Ask GasBot</a><button data-v="vSet">Settings</button></nav>
@@ -352,8 +352,8 @@ function parseTS(raw){
   if(shSec&&shSec.length===0&&all.length>=2){sh=[];ot=all}    // no shift, OT only (e.g. PCO on a day off)
   else{sh=all.slice(0,2);ot=all.slice(2)}                      // first pair = shift, every later pair = OT
   const num=re=>{const m=t.match(re);return m?parseFloat(m[1].replace(',','.')):null};
-  const reg=num(/Reg\.?\s*Hrs\.?\s*Total:?\s*(\d{1,2}[.,]\d{1,2})/i);
-  const otTot=num(/Overtime\s*Total:?\s*(\d{1,2}[.,]\d{1,2})/i);
+  const reg=num(/R?eg\.?\s*H[rn]s\.?\s*T[o0]tal\W{0,3}(\d{1,2}[.,]\d{1,2})/i);
+  const otTot=num(/O?v?ert[il1]me\s*T[o0]tal\W{0,3}(\d{1,2}[.,]\d{1,2})/i);
   const meal=num(/Meal\s*Allowance\s*(\d{1,2}(?:[.,]\d{1,2})?)(?=\s)/i);
   const optM=t.match(/Overtime\s*Options:?[ \t]*([A-Za-z][A-Za-z +&]{2,40})/i);
   const opt=optM?OTOPT.find(o=>norm(optM[1]).includes(norm(o)))||'':'';
