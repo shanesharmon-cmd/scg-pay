@@ -5,7 +5,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="GasBot">
-<meta name="theme-color" content="#dceaf2" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0c0d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#cfe3f6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0c0d" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>GasBot</title>
@@ -14,8 +14,8 @@
 <style>
 /* GasBot — daily timesheet log + running gross for one pay period.
    All data stays in this phone's local storage. Rates: 2025 SCG–UWUA/ICWUC Agreement. */
-:root{--bg:#dceaf2;--ink:#0b0c0d;--mut:#46545c;--line:#0b0c0d2e;--card:#cddde7;--blue:#0b0c0d;--on:#dceaf2;--amb:#0b0c0d;--grn:#0b0c0d;--red:#c2361f;--sheet:#dceaf2}
-@media(prefers-color-scheme:dark){:root{--bg:#0b0c0d;--ink:#dceaf2;--mut:#93a3ad;--line:#dceaf22e;--card:#16191c;--blue:#dceaf2;--on:#0b0c0d;--amb:#dceaf2;--grn:#dceaf2;--red:#ff6a4d;--sheet:#121416}}
+:root{--bg:#cfe3f6;--ink:#0b0c0d;--mut:#46545c;--line:#0b0c0d2e;--card:#bdd5ec;--blue:#0b0c0d;--on:#cfe3f6;--amb:#0b0c0d;--grn:#0b0c0d;--red:#c2361f;--sheet:#cfe3f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0c0d;--ink:#cfe3f6;--mut:#93a6b8;--line:#cfe3f62e;--card:#16191c;--blue:#cfe3f6;--on:#0b0c0d;--amb:#cfe3f6;--grn:#cfe3f6;--red:#ff6a4d;--sheet:#121416}}
 /* type: Martian Mono, slightly condensed; labels in spaced capitals like a terminal readout */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Martian Mono',ui-monospace,Menlo,monospace;font-stretch:87.5%;overflow-x:hidden;max-width:100%}
@@ -238,7 +238,7 @@ details,.note{border:1.5px solid var(--line)}
 <script>
 {
 /* ---------- storage ---------- */
-const VER='2.1';const KEY='scgpay.v1';
+const VER='2.2';const KEY='scgpay.v1';
 const DEFSET={askUrl:'',periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
 let S={days:{},set:{...DEFSET}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.set={...DEFSET,...(j.set||{})}}}catch(e){}
