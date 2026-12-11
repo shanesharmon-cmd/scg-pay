@@ -17,7 +17,7 @@
 :root{--bg:#fff;--ink:#13161c;--mut:#5b6370;--line:#e3e6eb;--card:#f4f6f9;--blue:#0a5cff;--amb:#c98a00;--grn:#00a05a;--red:#e6261f;--sheet:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1116;--ink:#eef1f6;--mut:#9aa3b2;--line:#29303b;--card:#161b23;--amb:#ffb400;--sheet:#161b23}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,sans-serif;overflow-x:hidden;max-width:100%}
 body{padding:env(safe-area-inset-top) 0 calc(78px + env(safe-area-inset-bottom));overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -41,7 +41,12 @@ button{cursor:pointer}
 .hero .row b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 .prog{height:8px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;background:#fff;border-radius:4px}
 
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0}
+.quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.quick button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:800;font-size:13px;padding:0 2px}
+.quick button.on{border-color:var(--blue);color:var(--blue)}
+.dsum small{display:block;color:var(--mut);font-size:14px;margin-top:4px}
+.linkbtn{border:0;background:none;color:var(--blue);font-weight:800;min-height:44px;padding:0 4px}
 .btn{min-height:50px;border-radius:14px;border:0;background:var(--card);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;text-align:center}
 .btn.pri{background:var(--blue);color:#fff}
 .btn.red{background:transparent;color:var(--red);border:1.5px solid var(--red)}
@@ -76,7 +81,7 @@ tr.t td{font-weight:800;border-bottom:0}
 /* settings */
 .f{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .f span small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
-input[type=number],input[type=time],input[type=date],input[type=text],input[type=url]{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;font-weight:600}
+input[type=number],input[type=time],input[type=date],input[type=text],input[type=url]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;font-weight:600}
 input[type=number]{text-align:right}
 h2{font-size:19px;margin:22px 0 4px}
 .tog{display:flex;gap:12px;align-items:center;min-height:46px;font-weight:600}
@@ -84,11 +89,11 @@ h2{font-size:19px;margin:22px 0 4px}
 
 /* sheet */
 .veil{position:fixed;inset:0;background:#0008;z-index:10;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--sheet);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet{background:var(--sheet);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;overflow-x:hidden;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
 .seg button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:800;font-size:14px}
 .seg button.on{border-color:var(--blue);background:var(--blue);color:#fff}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g2 label,.otr label{font-size:13px;color:var(--mut);font-weight:600}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.g2 label,.otr label{font-size:13px;color:var(--mut);font-weight:600}
 .otr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 58px 32px;gap:6px;align-items:end;margin-top:8px}
 .otr input{padding:0 6px}
 .x2{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:800}
@@ -115,14 +120,11 @@ h2{font-size:19px;margin:22px 0 4px}
       <div style="text-align:right">Est. net<b id="hNet">$0.00</b></div>
     </div>
   </section>
-  <div class="acts">
-    <label class="btn pri">📷 Scan timesheets<input type="file" id="scanMany" accept="image/*" multiple></label>
-    <button class="btn" id="logBtn">＋ Log a day</button>
-  </div>
+  <label class="btn pri" style="margin:14px 0">📷 Scan timesheets<input type="file" id="scanMany" accept="image/*" multiple></label>
   <p class="mut" id="scanStat" style="margin:-4px 0 0"></p>
   <div id="weeks"></div>
   <details id="brk"><summary>Pay breakdown</summary><div id="brkBody"></div></details>
-  <p class="mut" style="margin:18px 2px">Gross uses 2025 Agreement rates (§4.1–4.3, Appendix A). Net is an estimate from your past stubs. Your data stays on this phone. Back it up in Settings. · GasBot v<span id="ver2"></span></p>
+  <p class="mut" style="margin:18px 2px">Gross uses 2025 Agreement rates (§4.1–4.3, Appendix A). Net is an estimate from your past stubs. Tap a day for its pay, to mark Sick or Vacation, or to scan it. Your data stays on this phone. Back it up in Settings. · GasBot v<span id="ver2"></span></p>
 </main>
 
 <main class="wrap hide" id="vSet">
@@ -169,14 +171,14 @@ h2{font-size:19px;margin:22px 0 4px}
       <h2 id="edT" style="margin:0">Log a day</h2>
       <button class="ico" id="edX" aria-label="Close">✕</button>
     </div>
+    <div class="note hide" id="edNote"></div>
     <input type="date" id="edDate" style="margin-top:12px">
     <div class="seg" id="edType">
       <button data-t="WORK">Worked</button><button data-t="SICK">Sick</button><button data-t="VAC">Vacation</button>
       <button data-t="HOL">Holiday</button><button data-t="SDO">SDO</button><button data-t="OFF">Off</button>
     </div>
     <div id="edWork">
-      <label class="btn" style="width:100%">📷 Read a timesheet screenshot<input type="file" id="scanOne" accept="image/*"></label>
-      <div class="note hide" id="edNote"></div>
+
       <div class="g2" style="margin-top:12px">
         <div><label for="edS">Shift start</label><input type="time" id="edS"></div>
         <div><label for="edE">Shift end</label><input type="time" id="edE"></div>
@@ -184,10 +186,10 @@ h2{font-size:19px;margin:22px 0 4px}
       <div class="f" style="margin-top:4px"><span>Regular hours<small>"Reg. Hrs. Total" on the timesheet</small></span><input type="number" inputmode="decimal" step="0.25" id="edReg"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><b>Overtime</b><button class="btn" id="addOT" style="min-height:40px">＋ Add OT</button></div>
       <div id="edOT"></div>
-      <p class="mut" style="margin:6px 0 0">The 12-hour rule is applied for you (see the pay below). Tap 1.5× only to force a row to 2×, like a 45-min call-out.</p>
+
       <label class="tog"><input type="checkbox" id="edMeal"> Meal allowance ($14.50)</label>
       <div class="f"><span>Timesheet OT option<small>Same as the timesheet dropdown</small></span><select id="edOpt" style="min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;padding:0 6px"><option value="">None</option><option>Ext Day Only</option><option>Ext Day + Holiday Credit</option><option>Holiday Credit Only</option><option>Holiday Worked + PCO</option><option>PCO Only</option></select></div>
-      <p class="mut" style="margin:4px 0 0">PCO on a day off: set Regular hours to 0 and add the hours as OT. Work past 12 hours without a 9-hour rest switches to 2× on its own, even across midnight or into the next day.</p>
+
       <label class="tog"><input type="checkbox" id="ed7"> 7th consecutive day (all hours 2×)</label>
     </div>
     <div id="edPrev"></div>
@@ -198,12 +200,25 @@ h2{font-size:19px;margin:22px 0 4px}
     </div>
   </div>
 </div>
+<div class="veil hide" id="dv">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dvT">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h2 id="dvT" style="margin:0">Day</h2>
+      <button class="ico" id="dvX" aria-label="Close">✕</button>
+    </div>
+    <div id="dvBody"></div>
+    <label class="btn pri" style="margin-top:14px" id="dvScanL"><span id="dvScanT">📷 Scan this day's timesheet</span><input type="file" id="dvScan" accept="image/*"></label>
+    <p class="mut" id="dvStat" style="margin:6px 0 0"></p>
+    <div class="quick" id="dvQuick"><button data-q="SICK">Sick</button><button data-q="VAC">Vacation</button><button data-q="HOL">Holiday</button><button data-q="SDO">SDO</button><button data-q="OFF">Off</button></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="linkbtn" id="dvEdit">Edit by hand</button><button class="linkbtn hide" id="dvDel" style="color:var(--red)">Clear day</button></div>
+  </div>
+</div>
 <div class="toast hide" id="toast"></div>
 
 <script>
 {
 /* ---------- storage ---------- */
-const VER='1.9';const KEY='scgpay.v1';
+const VER='2.0';const KEY='scgpay.v1';
 const DEFSET={askUrl:'',periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
 let S={days:{},set:{...DEFSET}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.set={...DEFSET,...(j.set||{})}}}catch(e){}
@@ -238,6 +253,7 @@ const shiftCls=t=>{if(!t)return 'day';const h=mins(t)/60;if(h==null||isNaN(h))re
 /* ---------- schedule ---------- */
 const periodStart=ds=>add(S.set.periodAnchor,Math.floor(diff(S.set.periodAnchor,ds)/14)*14);
 const isWorkSat=ds=>D(ds).getDay()===6&&((diff(S.set.satAnchor,ds)%14)+14)%14===0;
+const weekNo=ws=>{const fri=add(ws,6),y=D(fri).getFullYear(),j=`${y}-01-01`,ff=add(j,(5-D(j).getDay()+7)%7);return Math.floor(diff(ff,fri)/7)+1};
 const satOf=ds=>add(ds,-((D(ds).getDay()+1)%7)); // Saturday starting that Sat–Fri week
 function sched(ds){
   const w=D(ds).getDay(),st=S.set;
@@ -329,7 +345,7 @@ function otSplit(e,db){const ot=(e.ot||[]).reduce((t,o)=>t+(+o.h||0),0),rd=db?.r
 function render(){
   const ps=curPS,pe=add(ps,13),t=today();
   const P=calcPeriod(ps,false),J=calcPeriod(ps,true),N=net(J.gross,ps),DBL=dblHours(ps,false);
-  $('pTitle').innerHTML=`${md(ps)} – ${md(pe)}<small>Payday ${WD[D(N.payday).getDay()]} ${md(N.payday)}${N.third?' · 3rd check, no benefit deductions':''}</small>`;
+  $('pTitle').innerHTML=`${md(ps)} – ${md(pe)}<small>Weeks ${weekNo(ps)}–${weekNo(add(ps,7))} · Payday ${WD[D(N.payday).getDay()]} ${md(N.payday)}${N.third?' · 3rd check, no benefit deductions':''}</small>`;
   let logged=0,missing=0;
   $('weeks').innerHTML=J.weeks.map((wk,w)=>{
     const rows=[...Array(7)].map((_,i)=>{const ds=add(wk.ws,i),e=S.days[ds],sc=sched(ds);
@@ -338,7 +354,7 @@ function render(){
       const body=e?dayText(e,DBL[ds]):miss?`<span class="chip c-miss">Missing</span>Tap to log<small>Scheduled ${t12(sc.s)}–${t12(sc.e)}</small>`:sc.type==='WORK'?`Scheduled ${t12(sc.s)}–${t12(sc.e)}`:`<span class="chip c-off">${sc.type==='SDO'?'SDO':'Off'}</span>`;
       const it=e?dayItems(ds,ps,P,DBL):null,amt=it&&it.total?$$(it.total):'';
       return `<button class="day${!e&&!miss?' proj':''}" data-d="${ds}"><span class="d">${D(ds).getDate()}<small>${WD[D(ds).getDay()]}${ds===t?' · today':''}</small></span><span class="s">${body}</span><span class="amt">${amt}</span></button>`}).join('');
-    return `<div class="wk"><div class="wkh"><b>Week ${w+1}${wk.splitWk?' · Saturday week':''}</b><span>OT ${$$(wk.ot)}/hr</span></div>${rows}</div>`}).join('');
+    return `<div class="wk"><div class="wkh"><b>Week ${weekNo(wk.ws)}${wk.splitWk?' · Saturday week':''}</b><span>OT ${$$(wk.ot)}/hr</span></div>${rows}</div>`}).join('');
   $('hGross').textContent=$$(P.gross);$('hProj').textContent=$$(J.gross);$('hNet').textContent=$$(N.net);
   $('hProg').style.width=(logged/14*100)+'%';
   $('hDays').textContent=`${logged} of 14 days logged${missing?` · ${missing} missing`:''}`;
@@ -365,12 +381,29 @@ function itemTable(it){return it.rows.length?`<table style="margin:8px 0 0"><tbo
 /* ---------- OCR ---------- */
 let worker=null,ocrProg=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load the text reader — check your connection'));document.head.appendChild(s)})}
+// is the checkbox just left of a label word ticked? true / false / null (couldn't tell)
+function boxChecked(img,bb){const{data,width:W,height:H}=img,h=bb.y1-bb.y0;
+  const xa=Math.max(0,Math.round(bb.x0-3.6*h)),xb=Math.round(bb.x0-0.15*h),ya=Math.max(0,Math.round(bb.y0-0.7*h)),yb=Math.min(H-1,Math.round(bb.y1+0.7*h));
+  if(xb-xa<h)return null;
+  const L=(x,y)=>{const i=(y*W+x)*4;return .299*data[i]+.587*data[i+1]+.114*data[i+2]};
+  let sum=0,n=0;for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){sum+=L(x,y);n++}
+  const th=sum/n*0.62;let x0=1e9,x1=-1,y0=1e9,y1=-1;
+  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++)if(L(x,y)<th){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const bw=x1-x0,bh=y1-y0;if(bw<h*.6||bh<h*.6||bw>h*3||bh>h*3)return null;
+  let dk=0,m=0;for(let y=Math.round(y0+bh*.22);y<=y1-bh*.22;y++)for(let x=Math.round(x0+bw*.22);x<=x1-bw*.22;x++){m++;if(L(x,y)<th)dk++}
+  return m?dk/m>0.06:null}
 async function ocr(file){
   if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
   if(!worker)worker=await Tesseract.createWorker('eng',1,{logger:m=>ocrProg&&ocrProg(m)});
-  return (await worker.recognize(file)).data.text;
+  let src=file,img=null;
+  try{const bmp=await createImageBitmap(file);const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0);img=x.getImageData(0,0,c.width,c.height);src=c}catch(e){}
+  const r=(await worker.recognize(src,{},{blocks:true})).data,W=r.words||[],box={};
+  if(img){const at=(re,next)=>W.find((w,i)=>re.test(w.text)&&(!next||(W[i+1]&&next.test(W[i+1].text))));
+    const f=(k,re,nx)=>{const w=at(re,nx);box[k]=w?boxChecked(img,w.bbox):null};
+    f('x7',/^7th$/i);f('ssc',/^Short$/i,/^Shift$/i);f('snco',/^s?nc[o0]/i)}
+  return {text:r.text,box};
 }
-function parseTS(raw){
+function parseTS(raw,box={}){
   // OCR is imperfect: fix common digit misreads, then read every date-time in order
   const t=raw.replace(/[|[\](){}]/g,' ').replace(/(?<=\d)[Oo](?=\d)|(?<=\d)[Oo]\b|\b[Oo](?=\d)/g,'0').replace(/(?<=\d)[lI](?=\d)/g,'1');
   const DT=/(20\d\d)\s*[-–—.~]\s*(\d\d)\s*[-–—.~]\s*(\d\d)[\s,]*(\d{1,2})\s*[:.;,]?\s*(\d\d)(?!\d)/g;
@@ -398,16 +431,19 @@ function parseTS(raw){
   const otSum=r2(rows.reduce((a,o)=>a+o.h,0));
   e.meal=meal?meal>=14:(e.reg+otSum>=10.5);
   if(otTot!=null&&Math.abs(otTot-otSum)>.01)warn.push(`Timesheet OT total is ${otTot} but the OT rows add to ${otSum}. Check the overtime rows.`);
-  if(sn.length)warn.push('A short-notice call-out is filled in. Add the call-out time as OT (2× if you responded within 45 min).');
-  return {date:(sh[0]||ot[0]).d,e,warn,raw};
+  if(box.x7)e.x7=true;
+  if(sn.length||box.snco)warn.push('Short Notice Call Out is checked. Add the call-out time as OT and tap it to 2× if you responded within 45 min.');
+  if(box.ssc)warn.push('Short Shift Change is checked. GasBot pays this day normally; tell me how it shows on your stub.');
+  e.warn=warn;return {date:(sh[0]||ot[0]).d,e,warn,raw};
 }
 
 /* ---------- editor ---------- */
 let ed=null;
-function openEd(ds){
+function openEd(ds,msg){
   const e=S.days[ds];ed={orig:e?ds:null,date:ds,e:e?structuredClone(e):structuredClone(sched(ds).type==='WORK'?sched(ds):{type:'WORK',s:S.set.wkStart,e:S.set.wkEnd,reg:8,ot:[]})};
   if(!ed.e.ot)ed.e.ot=[];
-  $('edT').textContent=e?'Edit day':'Log a day';$('edDel').classList.toggle('hide',!e);$('edNote').classList.add('hide');
+  $('edT').textContent=msg?'Check this day':e?'Edit day':'Log a day';$('edDel').classList.toggle('hide',!e);
+  const n=$('edNote');n.classList.toggle('hide',!msg);n.className=msg?'note warn':'note hide';n.textContent=msg||'';
   fillEd();$('veil').classList.remove('hide');document.body.style.overflow='hidden';
 }
 function fillEd(){
@@ -449,32 +485,50 @@ $('edSave').onclick=()=>{
   if(ed.orig&&ed.orig!==ed.date)delete S.days[ed.orig];
   const ds=ed.date;S.days[ds]=clean;save();curPS=periodStart(ds);closeEd();render();toast(`Saved ${WD[D(ds).getDay()]} ${md(ds)}`)};
 $('edDel').onclick=()=>{if(ed.orig){delete S.days[ed.orig];save()}closeEd();render();toast('Day removed')};
-$('scanOne').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
-  const n=$('edNote');n.className='note';n.textContent='Reading screenshot…';
-  ocrProg=m=>{if(m.status==='recognizing text')n.textContent=`Reading screenshot… ${Math.round(m.progress*100)}%`;else n.textContent=m.status[0].toUpperCase()+m.status.slice(1)+'…'};
-  try{const p=parseTS(await ocr(f));
-    if(!p){n.className='note warn';n.textContent="Couldn't find the shift times. Enter them by hand.";return}
-    ed.date=p.date;ed.e={...p.e};fillEd();
-    const otH=r2(p.e.ot.reduce((a,o)=>a+o.h,0));
-    n.className=p.warn.length?'note warn':'note';n.innerHTML=`Read ${md(p.date)}: ${p.e.s?t12(p.e.s)+'–'+t12(p.e.e)+', ':''}${p.e.reg} reg${otH?` + ${otH} OT`:''}${p.e.opt?' ('+esc(p.e.opt)+')':''}. Check it, then Save.${p.warn.length?' '+esc(p.warn.join(' ')):''}<details style="margin:6px 0 0;padding:0;background:none"><summary style="min-height:32px;font-size:13px">What GasBot read</summary><pre style="white-space:pre-wrap;font-size:12px;margin:0">${esc(p.raw)}</pre></details>`;
-  }catch(err){n.className='note warn';n.textContent=err.message||'Reading failed'}finally{ocrProg=null}};
+/* ---------- day detail (read-only; editing is the exception) ---------- */
+let dvDate=null;
+function openDay(ds){dvDate=ds;$('dvStat').textContent='';fillDay();$('dv').classList.remove('hide');document.body.style.overflow='hidden'}
+function closeDay(){$('dv').classList.add('hide');document.body.style.overflow='';dvDate=null}
+function fillDay(){const ds=dvDate,e=S.days[ds],sc=sched(ds),ps=periodStart(ds);
+  $('dvT').textContent=`${WD[D(ds).getDay()]}, ${md(ds)}`;
+  let h='';
+  if(e){const it=dayItems(ds,ps,calcPeriod(ps,false),dblHours(ps,false));
+    h=`<p class="dsum" style="margin:10px 0 0">${dayText(e,dblHours(ps,false)[ds])}</p>${it.rows.length?`<div class="note"><b>Pay for this day</b>${itemTable(it)}</div>`:''}${(e.warn||[]).length?`<p class="note warn">${esc(e.warn.join(' '))}</p>`:''}`}
+  else h=`<p class="mut" style="margin:10px 0 0">${ds<today()&&sc.type==='WORK'?'Nothing logged yet. ':''}${sc.type==='WORK'?`Scheduled ${t12(sc.s)}–${t12(sc.e)}`:sc.type==='SDO'?'Scheduled day off':'Day off'}</p>`;
+  $('dvBody').innerHTML=h;
+  $('dvScanT').textContent=e&&e.type==='WORK'?'📷 Rescan this timesheet':"📷 Scan this day's timesheet";
+  document.querySelectorAll('#dvQuick button').forEach(b=>b.classList.toggle('on',!!e&&e.type===b.dataset.q));
+  $('dvDel').classList.toggle('hide',!e)}
+$('dvX').onclick=closeDay;$('dv').addEventListener('click',e=>{if(e.target.id==='dv')closeDay()});
+$('dvQuick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const t=b.dataset.q;
+  S.days[dvDate]=LEAVE[t]?{type:t,hrs:8}:{type:t};save();render();fillDay();toast(`${md(dvDate)} marked ${b.textContent}`)};
+$('dvDel').onclick=()=>{delete S.days[dvDate];save();render();fillDay();toast('Day cleared')};
+$('dvEdit').onclick=()=>{const ds=dvDate;closeDay();openEd(ds)};
+function reviewMsg(p){return `GasBot needs you to check this one. ${p.warn.join(' ')}`}
+// scan one image -> save automatically; open the editor only when something needs a look
+async function scanFile(f,prog){ocrProg=prog;try{const o=await ocr(f);const p=parseTS(o.text,o.box);return p}finally{ocrProg=null}}
+$('dvScan').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const st=$('dvStat'),want=dvDate;
+  try{const p=await scanFile(f,m=>st.textContent=m.status==='recognizing text'?`Reading… ${Math.round(m.progress*100)}%`:'Getting ready…');
+    if(!p){st.textContent="Couldn't read that one. Try a straighter photo, or tap Edit by hand.";return}
+    S.days[p.date]=p.e;save();render();
+    if(p.warn.length){closeDay();openEd(p.date,reviewMsg(p));return}
+    st.textContent=p.date!==want?`That timesheet was for ${md(p.date)}, so it was saved there.`:'Saved.';dvDate=p.date;fillDay()}
+  catch(err){st.textContent=err.message||'Reading failed'}};
 
 /* ---------- batch scan ---------- */
 $('scanMany').onchange=async ev=>{const files=[...ev.target.files];ev.target.value='';if(!files.length)return;
-  const st=$('scanStat');let ok=[],bad=0,warns=[];
+  const st=$('scanStat');let ok=[],bad=0,flag=[];
   for(let i=0;i<files.length;i++){
-    ocrProg=m=>{st.textContent=`Reading ${i+1} of ${files.length}… ${m.status==='recognizing text'?Math.round(m.progress*100)+'%':m.status}`};
-    try{const p=parseTS(await ocr(files[i]));if(p){S.days[p.date]=p.e;ok.push(p.date);if(p.warn.length)warns.push(md(p.date))}else bad++}catch(err){bad++;st.textContent=err.message;break}
+    try{const p=await scanFile(files[i],m=>{st.textContent=`Reading ${i+1} of ${files.length}… ${m.status==='recognizing text'?Math.round(m.progress*100)+'%':''}`});
+      if(p){S.days[p.date]=p.e;ok.push(p.date);if(p.warn.length)flag.push(p)}else bad++}catch(err){bad++;st.textContent=err.message;break}
   }
-  ocrProg=null;save();if(ok.length)curPS=periodStart(ok.sort().at(-1));render();
-  st.textContent=`Saved ${ok.length} day${ok.length===1?'':'s'}${ok.length?': '+ok.map(md).join(', '):''}.${bad?` ${bad} couldn't be read. Log those by hand.`:''}${warns.length?` Check: ${warns.join(', ')}.`:''} Tap any day to fix it.`};
+  save();if(ok.length)curPS=periodStart(ok.slice().sort().at(-1));render();
+  st.textContent=`Saved ${ok.length} day${ok.length===1?'':'s'}${ok.length?': '+ok.sort().map(md).join(', '):''}.${bad?` ${bad} couldn't be read.`:''}${flag.length>1?` ${flag.length} need a quick check.`:''}`;
+  if(flag.length)openEd(flag[0].date,reviewMsg(flag[0]))};
 
 /* ---------- period nav, tabs ---------- */
 $('prev').onclick=()=>{curPS=add(curPS,-14);render()};$('next').onclick=()=>{curPS=add(curPS,14);render()};
-$('weeks').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)openEd(b.dataset.d)});
-$('logBtn').onclick=()=>{const t=today(),ps=curPS;let ds=null;
-  for(let i=0;i<14;i++){const d=add(ps,i);if(d>t)break;if(!S.days[d]&&sched(d).type==='WORK'){ds=d;break}}
-  openEd(ds||(t>=ps&&t<=add(ps,13)?t:ps))};
+$('weeks').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)openDay(b.dataset.d)});
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
   ['vPeriod','vSet'].forEach(v=>$(v).classList.toggle('hide',v!==b.dataset.v));window.scrollTo(0,0);if(b.dataset.v==='vPeriod')render()};
