@@ -238,7 +238,7 @@ details,.note{border:1.5px solid var(--line)}
 <script>
 {
 /* ---------- storage ---------- */
-const VER='2.2';const KEY='scgpay.v1';
+const VER='2.3';const KEY='scgpay.v1';
 const DEFSET={askUrl:'',periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
 let S={days:{},set:{...DEFSET}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.set={...DEFSET,...(j.set||{})}}}catch(e){}
@@ -559,7 +559,13 @@ function setAsk(){const u=String(S.set.askUrl||'').trim();$('askTab').href=/^htt
 document.querySelectorAll('[data-s]').forEach(el=>{const k=el.dataset.s;el.value=S.set[k]??'';
   el.addEventListener('change',()=>{S.set[k]=el.type==='number'?(el.value===''?'':+el.value):el.value;save();if(k==='periodAnchor')curPS=periodStart(today());if(k==='askUrl'){setAsk();if(el.value&&!/^https:\/\/claude\.ai\//.test(el.value.trim()))toast('Paste a claude.ai link')}})});
 setAsk();
-$('exp').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`gasbot-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+// iPhone Home Screen apps can't download files, so export through the Share sheet ("Save to Files")
+$('exp').onclick=async()=>{const name=`gasbot-backup-${today()}.json`,txt=JSON.stringify(S,null,1);
+  const n=Object.keys(S.days).length;
+  try{const f=new File([txt],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});toast(`Backup of ${n} days ready. Choose Save to Files.`);return}}
+  catch(e){if(e.name==='AbortError'){toast('Backup not saved');return}}
+  const b=new Blob([txt],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(`Backup of ${n} days downloaded`)};
 $('imp').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(!j.days)throw 0;S.days={...S.days,...j.days};if(j.set)S.set={...S.set,...j.set};save();
     document.querySelectorAll('[data-s]').forEach(el=>el.value=S.set[el.dataset.s]??'');toast(`Imported ${Object.keys(j.days).length} days`)}catch(e){toast("That file isn't a GasBot backup")}};
