@@ -5,19 +5,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="GasBot">
-<meta name="theme-color" content="#0a5cff">
+<meta name="theme-color" content="#dceaf2" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0c0d" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>GasBot</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,400..800&display=swap" rel="stylesheet">
 <style>
 /* GasBot — daily timesheet log + running gross for one pay period.
    All data stays in this phone's local storage. Rates: 2025 SCG–UWUA/ICWUC Agreement. */
-:root{--bg:#fff;--ink:#13161c;--mut:#5b6370;--line:#e3e6eb;--card:#f4f6f9;--blue:#0a5cff;--amb:#c98a00;--grn:#00a05a;--red:#e6261f;--sheet:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--ink:#eef1f6;--mut:#9aa3b2;--line:#29303b;--card:#161b23;--amb:#ffb400;--sheet:#161b23}}
+:root{--bg:#dceaf2;--ink:#0b0c0d;--mut:#46545c;--line:#0b0c0d2e;--card:#cddde7;--blue:#0b0c0d;--on:#dceaf2;--amb:#0b0c0d;--grn:#0b0c0d;--red:#c2361f;--sheet:#dceaf2}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0c0d;--ink:#dceaf2;--mut:#93a3ad;--line:#dceaf22e;--card:#16191c;--blue:#dceaf2;--on:#0b0c0d;--amb:#dceaf2;--grn:#dceaf2;--red:#ff6a4d;--sheet:#121416}}
+/* type: Martian Mono, slightly condensed; labels in spaced capitals like a terminal readout */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,sans-serif;overflow-x:hidden;max-width:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Martian Mono',ui-monospace,Menlo,monospace;font-stretch:87.5%;overflow-x:hidden;max-width:100%}
 body{padding:env(safe-area-inset-top) 0 calc(78px + env(safe-area-inset-bottom));overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -34,12 +35,12 @@ button{cursor:pointer}
 .ico{width:44px;height:44px;border-radius:22px;border:0;background:var(--card);font-size:20px;font-weight:800}
 
 /* hero */
-.hero{background:var(--blue);color:#fff;border-radius:20px;padding:18px;margin-top:8px}
+.hero{background:var(--blue);color:var(--on);border-radius:6px;padding:18px;margin-top:8px}
 .hero .lab{font-size:14px;opacity:.85}
 .hero .big{font-size:clamp(44px,13vw,60px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
 .hero .row{display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.3);font-size:15px}
 .hero .row b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
-.prog{height:8px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;background:#fff;border-radius:4px}
+.prog{height:6px;border-radius:0;background:color-mix(in srgb,var(--on) 25%,transparent);margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;background:var(--on)}
 
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0}
 .quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -48,7 +49,7 @@ button{cursor:pointer}
 .dsum small{display:block;color:var(--mut);font-size:14px;margin-top:4px}
 .linkbtn{border:0;background:none;color:var(--blue);font-weight:800;min-height:44px;padding:0 4px}
 .btn{min-height:50px;border-radius:14px;border:0;background:var(--card);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;text-align:center}
-.btn.pri{background:var(--blue);color:#fff}
+.btn.pri{background:var(--blue);color:var(--on)}
 .btn.red{background:transparent;color:var(--red);border:1.5px solid var(--red)}
 label.btn input{display:none}
 
@@ -60,8 +61,8 @@ label.btn input{display:none}
 .day .d{font-weight:800;line-height:1.1}.day .d small{display:block;font-weight:600;font-size:12px;color:var(--mut)}
 .day .s{font-size:15px}.day .s small{display:block;color:var(--mut);font-size:13px}
 .chip{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;margin-right:6px;vertical-align:1px}
-.c-work{background:#0a5cff1f;color:var(--blue)}.c-sick{background:#e6261f1f;color:var(--red)}.c-vac{background:#00a05a1f;color:var(--grn)}
-.c-hol{background:#ffb4002e;color:var(--amb)}.c-off{background:var(--card);color:var(--mut)}.c-miss{background:var(--red);color:#fff}
+.c-work{background:var(--blue);color:var(--on)}.c-sick,.c-vac{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.c-hol{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.c-off{background:transparent;color:var(--mut)}.c-miss{background:var(--red);color:#fff}
 .day.proj{opacity:.55}
 .day .amt{font-weight:800;font-variant-numeric:tabular-nums}
 
@@ -76,7 +77,7 @@ tr.t td{font-weight:800;border-bottom:0}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:5}
 .tabs button,.tabs a{flex:1;max-width:200px;display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:48px;border:0;border-radius:12px;background:none;font-weight:800;color:var(--mut)}
 .tabs button.on{background:var(--card);color:var(--blue)}
-.tabs a.ask{background:var(--blue);color:#fff}
+.tabs a.ask{background:var(--blue);color:var(--on)}
 
 /* settings */
 .f{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -92,16 +93,35 @@ h2{font-size:19px;margin:22px 0 4px}
 .sheet{background:var(--sheet);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;overflow-x:hidden;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
 .seg button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:800;font-size:14px}
-.seg button.on{border-color:var(--blue);background:var(--blue);color:#fff}
+.seg button.on{border-color:var(--blue);background:var(--blue);color:var(--on)}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.g2 label,.otr label{font-size:13px;color:var(--mut);font-weight:600}
 .otr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 58px 32px;gap:6px;align-items:end;margin-top:8px}
 .otr input{padding:0 6px}
 .x2{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:800}
-.x2.on{background:var(--amb);border-color:var(--amb);color:#000}
+.x2.on{background:var(--blue);border-color:var(--blue);color:var(--on)}
 .del{min-height:44px;border:0;background:none;font-size:22px;color:var(--mut)}
 .note{background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
 .note.warn{background:#ffb4002e}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-weight:600;font-size:15px;z-index:20;max-width:90vw}
+
+/* GasBot look: two tones, square corners, spaced capitals */
+.top h1,h2{letter-spacing:-.01em}
+.top h1 small,.hero .lab,.hero .row,.wkh,.chip,.tabs button,.tabs a,.btn,summary,.quick button,.seg button,.linkbtn,th,.f span>small,label{text-transform:uppercase;letter-spacing:.06em}
+.hero .big{font-weight:700;letter-spacing:-.03em;font-size:clamp(34px,10.5vw,52px)}
+.hero .row b{font-size:17px}
+.btn,.seg button,.quick button,.ico,.tabs button,.tabs a,input[type=number],input[type=time],input[type=date],input[type=text],input[type=url],select,.x2,details,.note,.chip{border-radius:4px!important}
+.btn{font-size:14px}.chip{font-size:11px;padding:2px 6px}
+.wkh{border-bottom-width:2px}.wkh b{font-size:14px}.wkh span{font-size:12px}
+.day .d{font-size:18px}.day .s{font-size:13px}.day .amt{font-size:14px}
+.top h1{font-size:18px}
+.sheet{border-radius:10px 10px 0 0!important;border-top:2px solid var(--ink)}
+.hero{box-shadow:none}
+.hero .row{font-size:11px;gap:8px}.hero .row b{font-size:15px;letter-spacing:-.02em}.hero .row>div{min-width:0}
+.top h1 small{font-size:10.5px;letter-spacing:.04em}
+.tabs button,.tabs a{font-size:12px;letter-spacing:.04em;white-space:nowrap;padding:0 6px}
+.quick button{font-size:10.5px;letter-spacing:0}
+.btn{letter-spacing:.04em}
+details,.note{border:1.5px solid var(--line)}
 </style></head><body>
 
 <main class="wrap" id="vPeriod">
@@ -114,7 +134,7 @@ h2{font-size:19px;margin:22px 0 4px}
     <div class="lab">Gross pay logged so far</div>
     <div class="big" id="hGross">$0.00</div>
     <div class="prog"><i id="hProg" style="width:0"></i></div>
-    <div class="mut" style="color:#fff;opacity:.85;margin-top:6px" id="hDays"></div>
+    <div class="mut" style="color:inherit;opacity:.8;margin-top:6px" id="hDays"></div>
     <div class="row">
       <div>If you work your schedule<b id="hProj">$0.00</b></div>
       <div style="text-align:right">Est. net<b id="hNet">$0.00</b></div>
@@ -218,7 +238,7 @@ h2{font-size:19px;margin:22px 0 4px}
 <script>
 {
 /* ---------- storage ---------- */
-const VER='2.0';const KEY='scgpay.v1';
+const VER='2.1';const KEY='scgpay.v1';
 const DEFSET={askUrl:'',periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
 let S={days:{},set:{...DEFSET}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.set={...DEFSET,...(j.set||{})}}}catch(e){}
