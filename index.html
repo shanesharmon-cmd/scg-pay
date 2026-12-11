@@ -184,12 +184,13 @@ h2{font-size:19px;margin:22px 0 4px}
       <div class="f" style="margin-top:4px"><span>Regular hours<small>"Reg. Hrs. Total" on the timesheet</small></span><input type="number" inputmode="decimal" step="0.25" id="edReg"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><b>Overtime</b><button class="btn" id="addOT" style="min-height:40px">＋ Add OT</button></div>
       <div id="edOT"></div>
-      <p class="mut" style="margin:6px 0 0">Tap 1.5× to switch a row to double time (12-hr rule, 45-min call-out).</p>
+      <p class="mut" style="margin:6px 0 0">The 12-hour rule is applied for you (see the pay below). Tap 1.5× only to force a row to 2×, like a 45-min call-out.</p>
       <label class="tog"><input type="checkbox" id="edMeal"> Meal allowance ($14.50)</label>
       <div class="f"><span>Timesheet OT option<small>Same as the timesheet dropdown</small></span><select id="edOpt" style="min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;padding:0 6px"><option value="">None</option><option>Ext Day Only</option><option>Ext Day + Holiday Credit</option><option>Holiday Credit Only</option><option>Holiday Worked + PCO</option><option>PCO Only</option></select></div>
       <p class="mut" style="margin:4px 0 0">PCO on a day off: set Regular hours to 0 and add the hours as OT. Work past 12 hours without a 9-hour rest switches to 2× on its own, even across midnight or into the next day.</p>
       <label class="tog"><input type="checkbox" id="ed7"> 7th consecutive day (all hours 2×)</label>
     </div>
+    <div id="edPrev"></div>
     <div id="edLeave" class="f hide"><span>Hours paid</span><input type="number" inputmode="decimal" step="0.25" id="edHrs"></div>
     <div class="acts" style="margin-bottom:0">
       <button class="btn red hide" id="edDel">Delete</button>
@@ -202,7 +203,7 @@ h2{font-size:19px;margin:22px 0 4px}
 <script>
 {
 /* ---------- storage ---------- */
-const VER='1.8';const KEY='scgpay.v1';
+const VER='1.9';const KEY='scgpay.v1';
 const DEFSET={askUrl:'',periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
 let S={days:{},set:{...DEFSET}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.set={...DEFSET,...(j.set||{})}}}catch(e){}
@@ -290,7 +291,7 @@ function calcPeriod(ps,projected){
           else{const d=db?.ot[j]||0;line('ot1.5','Time and half',r3(rr*1.5),h-d);line('ot2','Double time',r3(rr*2),d)}});
         if(e.meal)meals++}});
     line('sp','Special split prem',spR,spH);line('sw','Swing prem',swR,swH);line('gr','Graveyard prem',grR,grH);
-    weeks.push({ws,ot:r3(rr*1.5),splitWk,m});
+    weeks.push({ws,ot:r3(rr*1.5),ot2:r3(rr*2),base:R.base,spR,swR,grR,splitWk,m});
   }
   const lines=Object.values(L).map(l=>({...l,a:r2(l.rate*l.h)}));
   if(meals)lines.push({label:'Meal allowance',rate:14.5,h:meals,a:r2(14.5*meals),cnt:1});
@@ -335,7 +336,7 @@ function render(){
       if(e)logged++;
       const miss=!e&&ds<t&&sc.type==='WORK';if(miss)missing++;
       const body=e?dayText(e,DBL[ds]):miss?`<span class="chip c-miss">Missing</span>Tap to log<small>Scheduled ${t12(sc.s)}–${t12(sc.e)}</small>`:sc.type==='WORK'?`Scheduled ${t12(sc.s)}–${t12(sc.e)}`:`<span class="chip c-off">${sc.type==='SDO'?'SDO':'Off'}</span>`;
-      const amt=e?dayGross(ds,ps):'';
+      const it=e?dayItems(ds,ps,P,DBL):null,amt=it&&it.total?$$(it.total):'';
       return `<button class="day${!e&&!miss?' proj':''}" data-d="${ds}"><span class="d">${D(ds).getDate()}<small>${WD[D(ds).getDay()]}${ds===t?' · today':''}</small></span><span class="s">${body}</span><span class="amt">${amt}</span></button>`}).join('');
     return `<div class="wk"><div class="wkh"><b>Week ${w+1}${wk.splitWk?' · Saturday week':''}</b><span>OT ${$$(wk.ot)}/hr</span></div>${rows}</div>`}).join('');
   $('hGross').textContent=$$(P.gross);$('hProj').textContent=$$(J.gross);$('hNet').textContent=$$(N.net);
@@ -346,9 +347,20 @@ function render(){
   <table><tbody>${N.rows.map(([n,v])=>`<tr><td>${n}</td><td class="n">${$$(v)}</td></tr>`).join('')}<tr class="t"><td>Est. net</td><td class="n">${$$(N.net)}</td></tr></tbody></table>
   ${(+S.set.med||+S.set.dues)?'':'<p class="note warn">Add your deductions in Settings for an accurate net.</p>'}`;
 }
-// a day's contribution = period gross with the day minus without it (keeps OT-rate effects honest)
-function dayGross(ds,ps){const e=S.days[ds];if(!e||e.type==='OFF'||e.type==='SDO')return '';
-  const a=calcPeriod(ps,false).gross;delete S.days[ds];const b=calcPeriod(ps,false).gross;S.days[ds]=e;const v=r2(a-b);return v?$$(v):''}
+// itemized pay for one logged day, using that week's rates (OT rate includes the week's premiums)
+function dayItems(ds,ps,P,DB){const e=S.days[ds];if(!e)return {rows:[],total:0};
+  const wk=P.weeks[diff(ps,ds)>=7?1:0],db=DB[ds]||{reg:0,ot:{}},rows=[];
+  const add=(n,h,r)=>{if(h>0&&r)rows.push([n,r2(h),r,r2(h*r)])};
+  if(LEAVE[e.type])add(LEAVE[e.type],+e.hrs||0,wk.base);
+  if(e.type==='WORK'){const reg=+e.reg||0,ot=(e.ot||[]).reduce((t,o)=>t+(+o.h||0),0);
+    const rd=e.x7?reg:db.reg,o2=e.x7?ot:(e.ot||[]).reduce((t,o,j)=>t+(o.x===2?+o.h||0:(db.ot[j]||0)),0);
+    add('Regular',reg-rd,wk.base);add('Regular at 2×',rd,wk.ot2);add('OT at 1.5×',ot-o2,wk.ot);add('OT at 2×',o2,wk.ot2);
+    const sw=e.x7?0:reg,c=shiftCls(e.s);
+    if(wk.splitWk)add('Special split prem',sw,wk.spR);
+    if(c==='swing')add('Swing prem',sw,wk.swR);if(c==='grave')add('Graveyard prem',sw,wk.grR);
+    if(e.meal)rows.push(['Meal allowance','','',14.5])}
+  return {rows,total:r2(rows.reduce((t,r)=>t+r[3],0))}}
+function itemTable(it){return it.rows.length?`<table style="margin:8px 0 0"><tbody>${it.rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]!==''?r[1]+'h':''}</td><td class="n">${r[2]!==''?'× '+r[2].toFixed(3):''}</td><td class="n">${$$(r[3])}</td></tr>`).join('')}<tr class="t"><td>Day total</td><td></td><td></td><td class="n">${$$(it.total)}</td></tr></tbody></table>`:''}
 
 /* ---------- OCR ---------- */
 let worker=null,ocrProg=null;
@@ -403,11 +415,19 @@ function fillEd(){
   document.querySelectorAll('#edType button').forEach(b=>b.classList.toggle('on',b.dataset.t===e.type));
   $('edWork').classList.toggle('hide',e.type!=='WORK');$('edLeave').classList.toggle('hide',!LEAVE[e.type]);
   $('edS').value=e.s||'';$('edE').value=e.e||'';$('edReg').value=e.reg??'';$('edMeal').checked=!!e.meal;$('ed7').checked=!!e.x7;$('edOpt').value=e.opt||'';$('edHrs').value=e.hrs??8;
-  renderOT();
+  renderOT();preview();
 }
 function renderOT(){
-  $('edOT').innerHTML=ed.e.ot.map((o,i)=>`<div class="otr"><div><label>Start</label><input type="time" data-o="${i}" data-f="s" value="${esc(o.s)}"></div><div><label>End · <b style="color:var(--ink)">${r2(+o.h||0)}h</b></label><input type="time" data-o="${i}" data-f="e" value="${esc(o.e)}"></div><button class="x2${o.x===2?' on':''}" data-x="${i}">${o.x===2?'2×':'1.5×'}</button><button class="del" data-rm="${i}" aria-label="Remove row">×</button></div>`).join('');
+  $('edOT').innerHTML=ed.e.ot.map((o,i)=>`<div class="otr"><div><label>Start</label><input type="time" data-o="${i}" data-f="s" value="${esc(o.s)}"></div><div><label>End · <b style="color:var(--ink)">${r2(+o.h||0)}h</b></label><input type="time" data-o="${i}" data-f="e" value="${esc(o.e)}"></div><button class="x2${o.x===2?' on':''}" data-x="${i}">${o.x===2?'2×':'1.5×'}</button><button class="del" data-rm="${i}" aria-label="Remove row">×</button></div>`).join('');preview();
 }
+function cleanE(e){return e.type==='WORK'?{type:'WORK',s:e.s,e:e.e,reg:+e.reg||0,ot:(e.ot||[]).filter(o=>+o.h>0),meal:!!e.meal,x7:!!e.x7,opt:e.opt||''}:LEAVE[e.type]?{type:e.type,hrs:+e.hrs||0}:{type:e.type}}
+function preview(){const box=$('edPrev');if(!ed||!ed.date||!(ed.e.type==='WORK'||LEAVE[ed.e.type])){box.innerHTML='';return}
+  const ds=ed.date,ps=periodStart(ds),keep=S.days[ds],mv=ed.orig&&ed.orig!==ds,old=mv?S.days[ed.orig]:null;
+  if(mv)delete S.days[ed.orig];S.days[ds]=cleanE(ed.e);
+  let it;try{it=dayItems(ds,ps,calcPeriod(ps,false),dblHours(ps,false))}finally{if(keep)S.days[ds]=keep;else delete S.days[ds];if(mv)S.days[ed.orig]=old}
+  box.innerHTML=`<div class="note" style="margin-top:12px"><b>Pay for this day</b>${itemTable(it)}</div>`}
+document.getElementById('veil').addEventListener('input',()=>ed&&setTimeout(preview));
+document.getElementById('veil').addEventListener('change',()=>ed&&setTimeout(preview));
 function closeEd(){$('veil').classList.add('hide');document.body.style.overflow='';ed=null}
 $('edX').onclick=closeEd;$('veil').addEventListener('click',e=>{if(e.target.id==='veil')closeEd()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ed)closeEd()});
@@ -425,7 +445,7 @@ $('edOT').addEventListener('click',e=>{const x=e.target.dataset.x,rm=e.target.da
   if(rm!=null){ed.e.ot.splice(rm,1);renderOT()}});
 $('edSave').onclick=()=>{
   if(!ed.date){toast('Pick a date');return}
-  const e=ed.e;const clean=e.type==='WORK'?{type:'WORK',s:e.s,e:e.e,reg:+e.reg||0,ot:e.ot.filter(o=>+o.h>0),meal:!!e.meal,x7:!!e.x7,opt:e.opt||''}:LEAVE[e.type]?{type:e.type,hrs:+e.hrs||0}:{type:e.type};
+  const clean=cleanE(ed.e);
   if(ed.orig&&ed.orig!==ed.date)delete S.days[ed.orig];
   const ds=ed.date;S.days[ds]=clean;save();curPS=periodStart(ds);closeEd();render();toast(`Saved ${WD[D(ds).getDay()]} ${md(ds)}`)};
 $('edDel').onclick=()=>{if(ed.orig){delete S.days[ed.orig];save()}closeEd();render();toast('Day removed')};
