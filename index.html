@@ -238,7 +238,7 @@ details,.note{border:1.5px solid var(--line)}
 <script>
 {
 /* ---------- storage ---------- */
-const VER='2.3';const KEY='scgpay.v1';
+const VER='2.4';const KEY='scgpay.v1';
 const DEFSET={askUrl:'',periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
 let S={days:{},set:{...DEFSET}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.set={...DEFSET,...(j.set||{})}}}catch(e){}
@@ -270,12 +270,24 @@ const OTOPT=['Ext Day + Holiday Credit','Ext Day Only','Holiday Credit Only','Ho
 const norm=x=>String(x).toLowerCase().replace(/[^a-z+]/g,'');
 const shiftCls=t=>{if(!t)return 'day';const h=mins(t)/60;if(h==null||isNaN(h))return 'day';if((h>=12&&h<20)||(h>=4&&h<6))return 'swing';if(h>=20||h<4)return 'grave';return 'day'};
 
+/* ---------- SCG biweekly payroll calendar (2026–2027, SCG Represented) ---------- */
+const PAYDAYS=['2026-01-09','2026-01-23','2026-02-06','2026-02-20','2026-03-06','2026-03-20','2026-04-03','2026-04-17','2026-05-01','2026-05-15','2026-05-29','2026-06-12','2026-06-26','2026-07-10','2026-07-24','2026-08-07','2026-08-21','2026-09-04','2026-09-18','2026-10-02','2026-10-16','2026-10-30','2026-11-13','2026-11-25','2026-12-11','2026-12-23',
+ '2027-01-08','2027-01-22','2027-02-05','2027-02-19','2027-03-05','2027-03-19','2027-04-02','2027-04-16','2027-04-30','2027-05-14','2027-05-28','2027-06-11','2027-06-25','2027-07-09','2027-07-23','2027-08-06','2027-08-20','2027-09-03','2027-09-17','2027-10-01','2027-10-15','2027-10-29','2027-11-12','2027-11-24','2027-12-10','2027-12-22'];
+const NOBEN=['2026-05-29','2026-10-30','2027-04-30','2027-10-29'];          // Deduction Schedule #3: no health & welfare
+const EARLY=['2026-11-06','2026-11-20','2026-12-18','2027-01-15','2027-02-12','2027-07-02','2027-11-05','2027-11-19','2027-12-17']; // MyTime early close, 3pm
+const HOLS={'2026-01-01':"New Year's Day",'2026-01-19':'MLK Day','2026-02-16':"Presidents' Day",'2026-05-25':'Memorial Day','2026-07-04':'Independence Day','2026-09-07':'Labor Day','2026-11-11':"Veterans Day",'2026-11-26':'Thanksgiving','2026-11-27':'Day after Thanksgiving','2026-12-24':'Christmas Eve','2026-12-25':'Christmas Day',
+ '2027-01-01':"New Year's Day",'2027-01-18':'MLK Day','2027-02-15':"Presidents' Day",'2027-05-31':'Memorial Day','2027-07-05':'Independence Day','2027-09-06':'Labor Day','2027-11-11':'Veterans Day','2027-11-25':'Thanksgiving','2027-11-26':'Day after Thanksgiving','2027-12-24':'Christmas Eve','2027-12-25':'Christmas Day'};
+const paydayFor=ps=>{const pe=add(ps,13);return PAYDAYS.find(d=>d>pe&&diff(pe,d)<=14)||add(ps,20)};
+const ppNo=ps=>{const pd=paydayFor(ps),y=pd.slice(0,4),l=PAYDAYS.filter(d=>d.startsWith(y));const i=l.indexOf(pd);return i>=0?i+1:null};
+const deadline=ps=>{const pe=add(ps,13);return EARLY.includes(pe)?`MyTime closes early Fri ${md(pe)}, 3pm`:`MyTime approval Mon ${md(add(pe,3))}, noon`};
 /* ---------- schedule ---------- */
 const periodStart=ds=>add(S.set.periodAnchor,Math.floor(diff(S.set.periodAnchor,ds)/14)*14);
 const isWorkSat=ds=>D(ds).getDay()===6&&((diff(S.set.satAnchor,ds)%14)+14)%14===0;
 const weekNo=ws=>{const fri=add(ws,6),y=D(fri).getFullYear(),j=`${y}-01-01`,ff=add(j,(5-D(j).getDay()+7)%7);return Math.floor(diff(ff,fri)/7)+1};
 const satOf=ds=>add(ds,-((D(ds).getDay()+1)%7)); // Saturday starting that Sat–Fri week
-function sched(ds){
+function sched(ds){const b=baseSched(ds);return HOLS[ds]&&b.type==='WORK'?{type:'HOL',hrs:8,auto:1,name:HOLS[ds]}:b}
+const entry=ds=>S.days[ds]||(HOLS[ds]&&sched(ds).type==='HOL'?sched(ds):null);   // holidays fill themselves in
+function baseSched(ds){
   const w=D(ds).getDay(),st=S.set;
   if(w===6)return isWorkSat(ds)?{type:'WORK',s:st.satStart,e:st.satEnd,reg:8,ot:[]}:{type:'OFF'};
   if(w===0)return {type:'OFF'};
@@ -306,7 +318,7 @@ function calcPeriod(ps,projected){
   const line=(k,label,rate,h)=>{if(!h||!rate)return;const key=k+'|'+rate;(L[key]=L[key]||{label,rate,h:0}).h+=h};
   for(let w=0;w<2;w++){
     const ws=add(ps,w*7),R=ratesFor(ws);
-    const dates=[...Array(7)].map((_,i)=>add(ws,i)),days=dates.map(ds=>S.days[ds]||(projected?sched(ds):null));
+    const dates=[...Array(7)].map((_,i)=>add(ws,i)),days=dates.map(ds=>entry(ds)||(projected?sched(ds):null));
     const regDbl=dates.reduce((t,ds)=>t+(DB[ds]?.reg||0),0);
     let worked=0,leave=0,swH=0,grH=0,dayW=false,night=false,sdoMid=false;
     days.forEach((e,i)=>{if(!e)return;
@@ -339,7 +351,7 @@ function fedTax(W,credit){
   return Math.max(0,r2((t-credit)/26));
 }
 function net(gross,ps){
-  const st=S.set,payday=add(ps,20),third=D(payday).getDate()>=29;
+  const st=S.set,payday=paydayFor(ps),third=PAYDAYS.includes(payday)?NOBEN.includes(payday):D(payday).getDate()>=29;
   const s125=third?0:r2((+st.med||0)+(+st.den||0)+(+st.vac||0)),hsa=third?0:(+st.hsa||0),gtl=third?0:(+st.gtl||0);
   const fw=gross-s125-hsa+gtl;
   const fed=fedTax(fw,+st.fedCredit||0),ss=r2(fw*.062),mc=r2(fw*.0145),ca=Math.max(0,r2((+st.caSlope||0)*(fw+hsa)-(+st.caIcpt||0))),sdi=r2((gross-s125)*.013);
@@ -356,7 +368,7 @@ function dayText(e,db){
     return `<span class="chip c-work">${e.x7?'7th day':'Worked'}</span>${t12(e.s)}–${t12(e.e)}<small>${ot?`${r2((+e.reg||0)+ot)} hrs: ${otSplit(e,db)}`:`${+e.reg||0} reg`}${e.meal?' · meal':''}${shiftCls(e.s)!=='day'?' · '+shiftCls(e.s):''}${e.opt?' · '+esc(e.opt):''}</small>`}
   if(e.type==='SICK')return `<span class="chip c-sick">Sick</span>${+e.hrs||0} hrs`;
   if(e.type==='VAC')return `<span class="chip c-vac">Vacation</span>${+e.hrs||0} hrs`;
-  if(e.type==='HOL')return `<span class="chip c-hol">Holiday</span>${+e.hrs||0} hrs`;
+  if(e.type==='HOL')return `<span class="chip c-hol">Holiday</span>${+e.hrs||0} hrs${e.name?`<small>${esc(e.name)}</small>`:''}`;
   return `<span class="chip c-off">${e.type==='SDO'?'SDO':'Off'}</span>`;
 }
 function otSplit(e,db){const ot=(e.ot||[]).reduce((t,o)=>t+(+o.h||0),0),rd=db?.reg||0;
@@ -365,10 +377,11 @@ function otSplit(e,db){const ot=(e.ot||[]).reduce((t,o)=>t+(+o.h||0),0),rd=db?.r
 function render(){
   const ps=curPS,pe=add(ps,13),t=today();
   const P=calcPeriod(ps,false),J=calcPeriod(ps,true),N=net(J.gross,ps),DBL=dblHours(ps,false);
-  $('pTitle').innerHTML=`${md(ps)} – ${md(pe)}<small>Weeks ${weekNo(ps)}–${weekNo(add(ps,7))} · Payday ${WD[D(N.payday).getDay()]} ${md(N.payday)}${N.third?' · 3rd check, no benefit deductions':''}</small>`;
+  const pp=ppNo(ps);
+  $('pTitle').innerHTML=`${md(ps)} – ${md(pe)}<small>${pp?'P/P '+pp+' · ':''}Weeks ${weekNo(ps)}–${weekNo(add(ps,7))} · Payday ${WD[D(N.payday).getDay()]} ${md(N.payday)}</small><small>${deadline(ps)}${N.third?' · no benefit deductions':''}</small>`;
   let logged=0,missing=0;
   $('weeks').innerHTML=J.weeks.map((wk,w)=>{
-    const rows=[...Array(7)].map((_,i)=>{const ds=add(wk.ws,i),e=S.days[ds],sc=sched(ds);
+    const rows=[...Array(7)].map((_,i)=>{const ds=add(wk.ws,i),e=entry(ds),sc=sched(ds);
       if(e)logged++;
       const miss=!e&&ds<t&&sc.type==='WORK';if(miss)missing++;
       const body=e?dayText(e,DBL[ds]):miss?`<span class="chip c-miss">Missing</span>Tap to log<small>Scheduled ${t12(sc.s)}–${t12(sc.e)}</small>`:sc.type==='WORK'?`Scheduled ${t12(sc.s)}–${t12(sc.e)}`:`<span class="chip c-off">${sc.type==='SDO'?'SDO':'Off'}</span>`;
@@ -384,7 +397,7 @@ function render(){
   ${(+S.set.med||+S.set.dues)?'':'<p class="note warn">Add your deductions in Settings for an accurate net.</p>'}`;
 }
 // itemized pay for one logged day, using that week's rates (OT rate includes the week's premiums)
-function dayItems(ds,ps,P,DB){const e=S.days[ds];if(!e)return {rows:[],total:0};
+function dayItems(ds,ps,P,DB){const e=entry(ds);if(!e)return {rows:[],total:0};
   const wk=P.weeks[diff(ps,ds)>=7?1:0],db=DB[ds]||{reg:0,ot:{}},rows=[];
   const add=(n,h,r)=>{if(h>0&&r)rows.push([n,r2(h),r,r2(h*r)])};
   if(LEAVE[e.type])add(LEAVE[e.type],+e.hrs||0,wk.base);
@@ -509,7 +522,7 @@ $('edDel').onclick=()=>{if(ed.orig){delete S.days[ed.orig];save()}closeEd();rend
 let dvDate=null;
 function openDay(ds){dvDate=ds;$('dvStat').textContent='';fillDay();$('dv').classList.remove('hide');document.body.style.overflow='hidden'}
 function closeDay(){$('dv').classList.add('hide');document.body.style.overflow='';dvDate=null}
-function fillDay(){const ds=dvDate,e=S.days[ds],sc=sched(ds),ps=periodStart(ds);
+function fillDay(){const ds=dvDate,e=entry(ds),sc=sched(ds),ps=periodStart(ds);
   $('dvT').textContent=`${WD[D(ds).getDay()]}, ${md(ds)}`;
   let h='';
   if(e){const it=dayItems(ds,ps,calcPeriod(ps,false),dblHours(ps,false));
@@ -518,7 +531,7 @@ function fillDay(){const ds=dvDate,e=S.days[ds],sc=sched(ds),ps=periodStart(ds);
   $('dvBody').innerHTML=h;
   $('dvScanT').textContent=e&&e.type==='WORK'?'📷 Rescan this timesheet':"📷 Scan this day's timesheet";
   document.querySelectorAll('#dvQuick button').forEach(b=>b.classList.toggle('on',!!e&&e.type===b.dataset.q));
-  $('dvDel').classList.toggle('hide',!e)}
+  $('dvDel').classList.toggle('hide',!S.days[ds])}
 $('dvX').onclick=closeDay;$('dv').addEventListener('click',e=>{if(e.target.id==='dv')closeDay()});
 $('dvQuick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const t=b.dataset.q;
   S.days[dvDate]=LEAVE[t]?{type:t,hrs:8}:{type:t};save();render();fillDay();toast(`${md(dvDate)} marked ${b.textContent}`)};
