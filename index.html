@@ -171,8 +171,8 @@ details,.note{border:1.5px solid var(--line)}
   <div class="f"><span>CA withholding rate<small>Fitted: 0.1023</small></span><input type="number" inputmode="decimal" step="0.0001" data-s="caSlope"></div>
   <div class="f"><span>CA withholding offset $<small>Fitted: 192.57</small></span><input type="number" inputmode="decimal" step="0.01" data-s="caIcpt"></div>
   <h2>Ask GasBot</h2>
-  <p class="mut" style="margin:0 0 6px">The Ask button opens your policy and contract Project in Claude. Blank opens your Projects list. For one tap, open the Project at claude.ai in Safari, copy its address, and paste it here.</p>
-  <input type="url" inputmode="url" autocomplete="off" data-s="askUrl" id="askUrl" placeholder="https://claude.ai/project/…">
+  <p class="mut" style="margin:0 0 6px">The Ask button opens your policy and contract Project in Claude or ChatGPT. Blank opens your Claude Projects list. For one tap, open the Project in Safari, copy its address, and paste it here.</p>
+  <input type="url" inputmode="url" autocomplete="off" data-s="askUrl" id="askUrl" placeholder="https://claude.ai/project/… or https://chatgpt.com/…">
   <h2>Backup</h2>
   <p class="mut" style="margin:0 0 10px">Deleting the Home Screen app erases its data. Export a backup to Files now and then.</p>
   <div class="acts" style="margin-top:0">
@@ -238,7 +238,7 @@ details,.note{border:1.5px solid var(--line)}
 <script>
 {
 /* ---------- storage ---------- */
-const VER='2.4';const KEY='scgpay.v1';
+const VER='2.5';const KEY='scgpay.v1';
 const DEFSET={askUrl:'',periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
 let S={days:{},set:{...DEFSET}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.set={...DEFSET,...(j.set||{})}}}catch(e){}
@@ -567,10 +567,10 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');i
   ['vPeriod','vSet'].forEach(v=>$(v).classList.toggle('hide',v!==b.dataset.v));window.scrollTo(0,0);if(b.dataset.v==='vPeriod')render()};
 
 /* ---------- ask link ---------- */
-function setAsk(){const u=String(S.set.askUrl||'').trim();$('askTab').href=/^https:\/\/claude\.ai\//.test(u)?u:'https://claude.ai/projects'}
+const ASKOK=/^https:\/\/(claude\.ai|chatgpt\.com|chat\.openai\.com)\//;function setAsk(){const u=String(S.set.askUrl||'').trim();$('askTab').href=ASKOK.test(u)?u:'https://claude.ai/projects'}
 /* ---------- settings ---------- */
 document.querySelectorAll('[data-s]').forEach(el=>{const k=el.dataset.s;el.value=S.set[k]??'';
-  el.addEventListener('change',()=>{S.set[k]=el.type==='number'?(el.value===''?'':+el.value):el.value;save();if(k==='periodAnchor')curPS=periodStart(today());if(k==='askUrl'){setAsk();if(el.value&&!/^https:\/\/claude\.ai\//.test(el.value.trim()))toast('Paste a claude.ai link')}})});
+  el.addEventListener('change',()=>{S.set[k]=el.type==='number'?(el.value===''?'':+el.value):el.value;save();if(k==='periodAnchor')curPS=periodStart(today());if(k==='askUrl'){setAsk();if(el.value&&!ASKOK.test(el.value.trim()))toast('Paste a claude.ai or chatgpt.com link')}})});
 setAsk();
 // iPhone Home Screen apps can't download files, so export through the Share sheet ("Save to Files")
 $('exp').onclick=async()=>{const name=`gasbot-backup-${today()}.json`,txt=JSON.stringify(S,null,1);
