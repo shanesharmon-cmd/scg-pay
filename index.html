@@ -97,6 +97,8 @@ h2{font-size:19px;margin:22px 0 4px}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.g2 label,.otr label{font-size:13px;color:var(--mut);font-weight:600}
 .otr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 58px 32px;gap:6px;align-items:end;margin-top:8px}
 .otr input{padding:0 6px}
+input[type=time],input[type=date]{height:48px;min-height:48px;line-height:48px;padding-top:0;padding-bottom:0;text-align:center;display:flex;align-items:center;justify-content:center}
+input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{margin:0;text-align:center;line-height:48px;height:48px;min-height:0}
 .x2{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:800}
 .x2.on{background:var(--blue);border-color:var(--blue);color:var(--on)}
 .del{min-height:44px;border:0;background:none;font-size:22px;color:var(--mut)}
@@ -238,7 +240,7 @@ details,.note{border:1.5px solid var(--line)}
 <script>
 {
 /* ---------- storage ---------- */
-const VER='2.5';const KEY='scgpay.v1';
+const VER='2.6';const KEY='scgpay.v1';
 const DEFSET={askUrl:'',periodAnchor:'2026-11-07',satAnchor:'2026-11-14',wkStart:'09:00',wkEnd:'17:30',satStart:'13:00',satEnd:'21:30',base:'',med:0,den:0,vac:0,hsa:0,gtl:0,dues:0,fedCredit:4000,caSlope:0.1023,caIcpt:192.57};
 let S={days:{},set:{...DEFSET}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.set={...DEFSET,...(j.set||{})}}}catch(e){}
@@ -446,7 +448,9 @@ function parseTS(raw,box={}){
   const shStart=body.search(/Shift\s*Worked/i),otStart=body.search(/Overtime\s*(Hours|Options)/i);
   const shSec=shStart>=0&&otStart>shStart?grab(body.slice(shStart,otStart)):null;
   let sh,ot;
-  if(shSec&&shSec.length===0&&all.length>=2){sh=[];ot=all}    // no shift, OT only (e.g. PCO on a day off)
+  const regT=(t.match(/R?eg\.?\s*H[rn]s\.?\s*T[o0]tal\W{0,3}(\d{1,2}[.,]\d{1,2})/i)||[])[1];
+  if(shSec&&shSec.length===0&&all.length>=2&&!(parseFloat(String(regT).replace(',','.'))>0)){sh=[];ot=all}    // OT only (PCO on a day off): only when Reg. Hrs. Total is 0
+
   else{sh=all.slice(0,2);ot=all.slice(2)}                      // first pair = shift, every later pair = OT
   const num=re=>{const m=t.match(re);return m?parseFloat(m[1].replace(',','.')):null};
   const reg=num(/R?eg\.?\s*H[rn]s\.?\s*T[o0]tal\W{0,3}(\d{1,2}[.,]\d{1,2})/i);
@@ -487,7 +491,7 @@ function fillEd(){
   renderOT();preview();
 }
 function renderOT(){
-  $('edOT').innerHTML=ed.e.ot.map((o,i)=>`<div class="otr"><div><label>Start</label><input type="time" data-o="${i}" data-f="s" value="${esc(o.s)}"></div><div><label>End · <b style="color:var(--ink)">${r2(+o.h||0)}h</b></label><input type="time" data-o="${i}" data-f="e" value="${esc(o.e)}"></div><button class="x2${o.x===2?' on':''}" data-x="${i}">${o.x===2?'2×':'1.5×'}</button><button class="del" data-rm="${i}" aria-label="Remove row">×</button></div>`).join('');preview();
+  $('edOT').innerHTML=ed.e.ot.map((o,i)=>`<div class="otr"><div><label>Start</label><input type="time" data-o="${i}" data-f="s" value="${esc(o.s)}"></div><div><label>End · <b data-hh="${i}" style="color:var(--ink)">${r2(+o.h||0)}h</b></label><input type="time" data-o="${i}" data-f="e" value="${esc(o.e)}"></div><button class="x2${o.x===2?' on':''}" data-x="${i}">${o.x===2?'2×':'1.5×'}</button><button class="del" data-rm="${i}" aria-label="Remove row">×</button></div>`).join('');preview();
 }
 function cleanE(e){return e.type==='WORK'?{type:'WORK',s:e.s,e:e.e,reg:+e.reg||0,ot:(e.ot||[]).filter(o=>+o.h>0),meal:!!e.meal,x7:!!e.x7,opt:e.opt||''}:LEAVE[e.type]?{type:e.type,hrs:+e.hrs||0}:{type:e.type}}
 function preview(){const box=$('edPrev');if(!ed||!ed.date||!(ed.e.type==='WORK'||LEAVE[ed.e.type])){box.innerHTML='';return}
@@ -508,7 +512,8 @@ $('edS').onchange=e=>ed.e.s=e.target.value;$('edE').onchange=e=>ed.e.e=e.target.
 $('edReg').oninput=e=>ed.e.reg=+e.target.value||0;$('edHrs').oninput=e=>ed.e.hrs=+e.target.value||0;
 $('edMeal').onchange=e=>ed.e.meal=e.target.checked;$('ed7').onchange=e=>ed.e.x7=e.target.checked;$('edOpt').onchange=e=>ed.e.opt=e.target.value;
 $('addOT').onclick=()=>{const last=ed.e.ot.at(-1);const s=last?last.e:ed.e.e;ed.e.ot.push({s,e:s,h:0,x:1.5});renderOT()};
-$('edOT').addEventListener('change',e=>{const i=e.target.dataset.o;if(i==null)return;const o=ed.e.ot[i];o[e.target.dataset.f]=e.target.value;o.h=r2(span(o.s,o.e));renderOT()});
+$('edOT').addEventListener('change',e=>{const i=e.target.dataset.o;if(i==null)return;const o=ed.e.ot[i];o[e.target.dataset.f]=e.target.value;o.h=r2(span(o.s,o.e));
+  const hh=$('edOT').querySelector(`[data-hh="${i}"]`);if(hh)hh.textContent=`${r2(+o.h||0)}h`;preview()});   // no re-render: keeps the iOS time wheel open
 $('edOT').addEventListener('click',e=>{const x=e.target.dataset.x,rm=e.target.dataset.rm;
   if(x!=null){const o=ed.e.ot[x];o.x=o.x===2?1.5:2;renderOT()}
   if(rm!=null){ed.e.ot.splice(rm,1);renderOT()}});
